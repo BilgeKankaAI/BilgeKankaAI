@@ -1,8 +1,8 @@
-<!DOCTYPE html><!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="tr">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>BilgeKanka AI v3</title>
   <style>
     :root {
@@ -26,83 +26,90 @@
       --border: rgba(15, 23, 42, 0.14);
     }
     * { box-sizing: border-box; }
-    body {
+    html, body {
       margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
       font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
       background: var(--bg);
       color: var(--text);
-      min-height: 100vh;
-      display: flex;
-      justify-content: center;
-      padding: 14px;
     }
     .app {
       width: 100%;
+      height: 100dvh;
       max-width: 820px;
+      margin: 0 auto;
       background: var(--panel);
-      border: 1px solid var(--border);
-      border-radius: 18px;
-      overflow: hidden;
       display: flex;
       flex-direction: column;
-      height: calc(100vh - 28px);
-      min-height: 540px;
+      overflow: hidden;
+    }
+    @media (min-width: 840px) {
+      body { padding: 14px; }
+      .app {
+        height: calc(100dvh - 28px);
+        border: 1px solid var(--border);
+        border-radius: 18px;
+      }
     }
     header {
-      padding: 14px 16px;
+      padding: 10px 12px;
       border-bottom: 1px solid var(--border);
       display: flex;
-      flex-wrap: wrap;
-      gap: 10px;
-      align-items: center;
-      justify-content: space-between;
+      flex-direction: column;
+      gap: 8px;
       background: var(--panel-2);
+      flex-shrink: 0;
     }
-    .brand { display: flex; flex-direction: column; gap: 2px; }
-    .brand strong { font-size: 1.05rem; }
-    .brand small { color: var(--muted); font-size: 0.78rem; }
-    .controls { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .brand { display: flex; justify-content: space-between; align-items: center; }
+    .brand strong { font-size: 1rem; }
+    .brand small { color: var(--muted); font-size: 0.72rem; }
+    .controls { display: flex; gap: 6px; align-items: center; overflow-x: auto; }
     button, select, input {
       font: inherit;
       border-radius: 10px;
       border: 1px solid var(--border);
       background: var(--panel);
       color: var(--text);
-      padding: 7px 10px;
+      padding: 6px 10px;
       cursor: pointer;
     }
     button:hover { border-color: var(--accent); }
     .pomo-active { border-color: var(--accent-2); color: var(--accent-2); font-weight: 600; }
     .quick-bar {
-      padding: 8px 14px;
+      padding: 8px 12px;
       display: flex;
       gap: 8px;
       overflow-x: auto;
       border-bottom: 1px solid var(--border);
+      flex-shrink: 0;
     }
     .chip {
       white-space: nowrap;
-      font-size: 0.82rem;
-      padding: 6px 10px;
+      font-size: 0.8rem;
+      padding: 5px 10px;
       border-radius: 999px;
       background: var(--panel-2);
     }
     .chat {
       flex: 1;
       overflow-y: auto;
-      padding: 16px;
+      padding: 12px;
       display: flex;
       flex-direction: column;
-      gap: 12px;
+      gap: 10px;
+      -webkit-overflow-scrolling: touch;
     }
     .msg {
-      max-width: 88%;
-      padding: 12px 14px;
+      max-width: 90%;
+      padding: 10px 12px;
       border-radius: 14px;
-      line-height: 1.48;
+      line-height: 1.45;
       white-space: pre-wrap;
-      position: relative;
       border: 1px solid var(--border);
+      word-break: break-word;
     }
     .msg.user {
       align-self: flex-end;
@@ -113,35 +120,38 @@
       background: var(--panel-2);
     }
     .msg-actions {
-      margin-top: 8px;
+      margin-top: 6px;
       display: flex;
       gap: 6px;
       justify-content: flex-end;
     }
     .mini-btn {
-      font-size: 0.75rem;
+      font-size: 0.72rem;
       padding: 3px 8px;
       border-radius: 7px;
       background: var(--panel);
     }
     .composer {
-      padding: 12px;
+      padding: 10px;
       border-top: 1px solid var(--border);
       display: flex;
       gap: 8px;
       background: var(--panel-2);
+      flex-shrink: 0;
     }
     .composer input {
       flex: 1;
+      min-width: 0;
       cursor: text;
-      padding: 11px 13px;
+      padding: 10px 12px;
     }
     .send-btn {
       background: var(--accent);
       color: #06121f;
       border: none;
       font-weight: 700;
-      padding: 11px 16px;
+      padding: 10px 14px;
+      white-space: nowrap;
     }
   </style>
 </head>
@@ -150,7 +160,7 @@
     <header>
       <div class="brand">
         <strong>BilgeKanka AI v3</strong>
-        <small id="statusText">Çevrimdışı işlem + 7. sınıf soru motoru aktif</small>
+        <small>Çevrimdışı işlem + 7. sınıf motoru</small>
       </div>
       <div class="controls">
         <select id="modeSelect" title="Yanıt modu">
@@ -242,8 +252,6 @@
       const text = raw.trim();
       const norm = normalizeTr(text);
 
-      // Yüzde hesabı: "240'ın %15'i" veya "%20 of 150"
-      const pctMatch = norm.match(/(\d+(?:[.,]\d+)?)\s*(?:'nin|'in|'un|'ün|nin|in|un|ün)?\s*%?\s*(\d+(?:[.,]\d+)?)\s*(?:'i|'si|i|si)?\s*(?:yuzde|%|kac)?/);
       const pctFirst = norm.match(/%\s*(\d+(?:[.,]\d+)?)\s*(?:i|si)?\s*(\d+(?:[.,]\d+)?)/);
       if (text.includes("%") || norm.includes("yuzde")) {
         if (pctFirst) {
@@ -259,7 +267,6 @@
         }
       }
 
-      // Kare / dikdörtgen alan & çevre
       const rectArea = norm.match(/dikdortgen.*?alan.*?(\d+(?:[.,]\d+)?)\D+(\d+(?:[.,]\d+)?)/);
       if (rectArea) {
         const a = Number(rectArea[1].replace(",", ".")) * Number(rectArea[2].replace(",", "."));
@@ -271,7 +278,6 @@
         return `Kare alanı: **${formatNum(s * s)}** br² (Çevre: ${formatNum(s * 4)} br)`;
       }
 
-      // Doğrudan matematik ifadesi
       const candidate = text.replace(/[^\d+\-*/^().,×÷:x\s]/g, " ").trim();
       const direct = evalMathExpression(candidate);
       if (direct !== null) {
@@ -299,7 +305,7 @@
         return JOKES[Math.floor(Math.random() * JOKES.length)];
       }
       if (norm.includes("selam") || norm.includes("merhaba") || norm.trim() === "hi") {
-        return "Selam! İster `24*15` gibi işlem sor, ister 7. sınıf konusu sor. Nasıl başlayalım?";
+        return "Selam! İster 24*15 gibi işlem sor, ister 7. sınıf konusu sor. Nasıl başlayalım?";
       }
 
       for (const item of KNOWLEDGE) {
@@ -308,10 +314,9 @@
         }
       }
 
-      // Genel soru ayrıştırıcı (fallback yerine bağlama uygun yanıt)
       const cleanedTopic = question.replace(/\b(nedir|ne|nasil|kac|kimdir|anlat|ozetle|mi|mu|mı|mü|\?)\b/gi, "").trim();
       if (cleanedTopic.length > 1) {
-        return `"${cleanedTopic}" hakkında kısa özet: Bu başlığı netleştirmek için 3 adıma böl: (1) Tanımı nedir? (2) Günlük hayatta nerede görülür? (3) İlgili formül veya örnek nedir? İstersen bu 3 adımı tek tek açabilirim.`;
+        return `"${cleanedTopic}" hakkında kısa özet: Bu başlığı netleştirmek için 3 adıma böl: (1) Tanımı nedir? (2) Günlük hayatta nerede görülür? (3) İlgili formül veya örnek nedir?`;
       }
       return "Sorunu biraz daha açarsan (örneğin konu adı veya sayılar) doğrudan yanıtlayabilirim.";
     }
@@ -407,403 +412,3 @@
   </script>
 </body>
 </html>
-
-<html lang="tr" data-theme="dark">
-<head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>BilgeKanka AI v2 | Akıllı Çalışma Asistanı</title>
-  <style>
-    :root {
-      --bg: #0f172a;
-      --surface: #1e293b;
-      --surface-2: #334155;
-      --text: #f8fafc;
-      --muted: #94a3b8;
-      --accent: #38bdf8;
-      --accent-2: #818cf8;
-      --user-msg: #2563eb;
-      --bot-msg: #1e293b;
-      --border: rgba(255, 255, 255, 0.08);
-    }
-
-    [data-theme="light"] {
-      --bg: #f1f5f9;
-      --surface: #ffffff;
-      --surface-2: #e2e8f0;
-      --text: #0f172a;
-      --muted: #64748b;
-      --accent: #0284c7;
-      --accent-2: #4f46e5;
-      --user-msg: #2563eb;
-      --bot-msg: #ffffff;
-      --border: rgba(15, 23, 42, 0.1);
-    }
-
-    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
-
-    body {
-      background: var(--bg);
-      color: var(--text);
-      height: 100dvh;
-      display: flex;
-      flex-direction: column;
-      transition: background 0.3s, color 0.3s;
-    }
-
-    /* Üst Bar */
-    header {
-      background: var(--surface);
-      border-bottom: 1px solid var(--border);
-      padding: 12px 16px;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 10px;
-    }
-
-    .brand {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-    }
-
-    .logo {
-      width: 38px;
-      height: 38px;
-      border-radius: 12px;
-      background: linear-gradient(135deg, var(--accent), var(--accent-2));
-      display: grid;
-      place-items: center;
-      font-weight: 800;
-      font-size: 18px;
-      color: #fff;
-    }
-
-    .brand h1 { font-size: 16px; font-weight: 700; }
-    .brand span { font-size: 11px; color: var(--accent); display: block; }
-
-    .header-actions {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-    }
-
-    .icon-btn {
-      background: var(--surface-2);
-      border: none;
-      color: var(--text);
-      padding: 8px 12px;
-      border-radius: 10px;
-      font-size: 13px;
-      font-weight: 600;
-      cursor: pointer;
-    }
-
-    /* Pomodoro Bar */
-    .pomodoro-bar {
-      background: linear-gradient(90deg, rgba(56,189,248,0.12), rgba(129,140,248,0.12));
-      border-bottom: 1px solid var(--border);
-      padding: 8px 16px;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      font-size: 13px;
-    }
-
-    .timer-display { font-variant-numeric: tabular-nums; font-weight: 700; color: var(--accent); font-size: 15px; }
-
-    /* Hızlı Butonlar */
-    .quick-actions {
-      display: flex;
-      gap: 8px;
-      padding: 10px 16px;
-      overflow-x: auto;
-      scrollbar-width: none;
-      background: var(--bg);
-    }
-    .quick-actions::-webkit-scrollbar { display: none; }
-
-    .chip {
-      white-space: nowrap;
-      background: var(--surface);
-      border: 1px solid var(--border);
-      color: var(--text);
-      padding: 7px 12px;
-      border-radius: 20px;
-      font-size: 12px;
-      cursor: pointer;
-      transition: transform 0.15s, border-color 0.2s;
-    }
-    .chip:active { transform: scale(0.95); }
-    .chip:hover { border-color: var(--accent); }
-
-    /* Sohbet Alanı */
-    #chat {
-      flex: 1;
-      overflow-y: auto;
-      padding: 12px 16px;
-      display: flex;
-      flex-direction: column;
-      gap: 12px;
-    }
-
-    .msg {
-      max-width: 85%;
-      padding: 12px 14px;
-      border-radius: 16px;
-      font-size: 14px;
-      line-height: 1.5;
-      position: relative;
-      animation: fadeIn 0.25s ease;
-    }
-
-    @keyframes fadeIn {
-      from { opacity: 0; transform: translateY(6px); }
-      to { opacity: 1; transform: translateY(0); }
-    }
-
-    .msg.user {
-      align-self: flex-end;
-      background: var(--user-msg);
-      color: #fff;
-      border-bottom-right-radius: 4px;
-    }
-
-    .msg.bot {
-      align-self: flex-start;
-      background: var(--bot-msg);
-      border: 1px solid var(--border);
-      border-bottom-left-radius: 4px;
-    }
-
-    .copy-btn {
-      display: inline-block;
-      margin-top: 8px;
-      font-size: 11px;
-      color: var(--accent);
-      background: transparent;
-      border: none;
-      cursor: pointer;
-      font-weight: 600;
-    }
-
-    /* Yazma Alanı */
-    .input-area {
-      background: var(--surface);
-      border-top: 1px solid var(--border);
-      padding: 10px 12px;
-      display: flex;
-      gap: 8px;
-    }
-
-    input[type="text"] {
-      flex: 1;
-      background: var(--bg);
-      border: 1px solid var(--border);
-      color: var(--text);
-      padding: 12px 14px;
-      border-radius: 14px;
-      font-size: 14px;
-      outline: none;
-    }
-    input[type="text"]:focus { border-color: var(--accent); }
-
-    .send-btn {
-      background: linear-gradient(135deg, var(--accent), var(--accent-2));
-      color: #fff;
-      border: none;
-      padding: 0 18px;
-      border-radius: 14px;
-      font-weight: 700;
-      font-size: 14px;
-      cursor: pointer;
-    }
-
-    footer {
-      text-align: center;
-      font-size: 10px;
-      color: var(--muted);
-      padding: 4px 10px 8px;
-      background: var(--surface);
-    }
-  </style>
-</head>
-<body>
-
-  <header>
-    <div class="brand">
-      <div class="logo">B</div>
-      <div>
-        <h1>BilgeKanka AI v2</h1>
-        <span>● Çevrimdışı Hızlı Motor Aktif</span>
-      </div>
-    </div>
-    <div class="header-actions">
-      <button class="icon-btn" onclick="toggleTheme()" id="themeBtn">☀️</button>
-      <button class="icon-btn" onclick="clearChat()">🗑️</button>
-    </div>
-  </header>
-
-  <div class="pomodoro-bar">
-    <div>⏱️ Ders Sayacı: <span class="timer-display" id="timer">25:00</span></div>
-    <div style="display:flex; gap:6px;">
-      <button class="icon-btn" onclick="toggleTimer()" id="timerBtn">Başlat</button>
-      <button class="icon-btn" onclick="resetTimer()">Sıfırla</button>
-    </div>
-  </div>
-
-  <div class="quick-actions">
-    <button class="chip" onclick="sendQuick('Bana bir atasözü anlat')">📜 Atasözü</button>
-    <button class="chip" onclick="sendQuick('Bana komik bir şaka yap')">😂 Şaka Yap</button>
-    <button class="chip" onclick="sendQuick('7. sınıf matematik tüyosu ver')">📐 7. Sınıf Tüyosu</button>
-    <button class="chip" onclick="sendQuick('Bana motivasyon ver')">🔥 Motivasyon</button>
-    <button class="chip" onclick="sendQuick('Bilgisayar hakkında ne düşünüyorsun?')">💻 Vizyon</button>
-  </div>
-
-  <div id="chat"></div>
-
-  <div class="input-area">
-    <input type="text" id="userInput" placeholder="BilgeKanka'ya bir şey sor..." onkeypress="if(event.key==='Enter') sendMessage()" />
-    <button class="send-btn" onclick="sendMessage()">Gönder</button>
-  </div>
-
-  <footer>Geliştirici: Erdem • Mobil tarayıcıda kodlandı (Masaüstü IDE desteğiyle v3'e hazır)</footer>
-
-  <script>
-    const chat = document.getElementById("chat");
-    const input = document.getElementById("userInput");
-
-    const atasozleri = [
-      "Damlaya damlaya göl olur. → Küçük birikimler ve düzenli çalışma zamanla büyük sonuçlar doğurur.",
-      "Emek olmadan yemek olmaz. → Başarıya ulaşmak için mutlaka çaba göstermek gerekir.",
-      "Sakla samanı, gelir zamanı. → Bugün gereksiz gibi görünen şeyler yarın çok işine yarayabilir.",
-      "Bir elin nesi var, iki elin sesi var. → Tek başına zor olan işler, dayanışma ile kolayca çözülür."
-    ];
-
-    const sakalar = [
-      "Matematik kitabı neden üzgünmüş? Çünkü çok fazla problemi varmış! 😂",
-      "Bilgisayar neden doktora gitmiş? Virüs kapmış! 💻",
-      "Öğretmen sordu: 'En hızlı hayvan hangisidir?' Öğrenci: 'Çita hocam.' Öğretmen: 'Aferin, peki en yavaş?' Öğrenci: 'Trafikteki dolmuş hocam!' 😅"
-    ];
-
-    const motivasyonlar = [
-      "Büyük projeler küçük adımlarla başlar. Bugün 25 dakika odaklan, gerisi kendiliğinden gelir! 🚀",
-      "Hata yapmak öğrenmenin en hızlı yoludur. Kodu bozmaktan korkma, düzeltirken ustalaşırsın!",
-      "Başkaları sadece kullanır, sen üretiyorsun. Bu bile seni bir adım öne taşıyor. 💪"
-    ];
-
-    const tuyolar = [
-      "Tam sayılarla çarpma/bölme: Aynı işaretli iki sayının sonucu (+), zıt işaretlilerin sonucu (-) olur. Kısaca: 'Dostumun dostu dostumdur!'",
-      "Denklem çözerken eşittir işaretini köprü gibi düşün; karşıya geçen her sayı işaret değiştirir (+ olur -, - olur +).",
-      "Rasyonel sayılarda toplama yaparken önce paydaları eşitlemeyi asla unutma!"
-    ];
-
-    function randomPick(arr) {
-      return arr[Math.floor(Math.random() * arr.length)];
-    }
-
-    function getBotReply(text) {
-      const t = text.toLowerCase();
-      if (t.includes("atasözü") || t.includes("deyim")) return randomPick(atasozleri);
-      if (t.includes("şaka") || t.includes("fıkra") || t.includes("espri")) return randomPick(sakalar);
-      if (t.includes("motivasyon") || t.includes("sıkıldım") || t.includes("yoruldum")) return randomPick(motivasyonlar);
-      if (t.includes("matematik") || t.includes("tüyo") || t.includes("ders") || t.includes("7. sınıf")) return randomPick(tuyolar);
-      if (t.includes("bilgisayar") || t.includes("vizyon")) {
-        return "Bu uygulamayı tek başıma ve sadece telefon ekranından kodladım! Bir bilgisayarım olsa çok daha gelişmiş yapay zeka modelleri, grafikler ve mobil uygulamalar (Play Store / App Store) geliştirebilirim.";
-      }
-      if (t.includes("merhaba") || t.includes("selam")) {
-        return "Selam! Ben BilgeKanka AI v2. İstersen atasözü sor, 7. sınıf tüyosu iste ya da yukarıdan Pomodoro sayacını başlatıp derse odaklanalım!";
-      }
-      return "Güzel soru! Şu an çevrimdışı hızlı moddayım ama yukarıdaki butonlardan atasözü, şaka, 7. sınıf tüyosu veya motivasyon isteyebilirsin. Ayrıca 'bilgisayar' yazarsan sana geliştirici notumu okuyabilirim.";
-    }
-
-    function addMessage(text, sender) {
-      const div = document.createElement("div");
-      div.className = `msg ${sender}`;
-      div.textContent = text;
-
-      if (sender === "bot") {
-        const btn = document.createElement("button");
-        btn.className = "copy-btn";
-        btn.textContent = "📋 Kopyala";
-        btn.onclick = () => {
-          navigator.clipboard.writeText(text);
-          btn.textContent = "✅ Kopyalandı";
-          setTimeout(() => btn.textContent = "📋 Kopyala", 1500);
-        };
-        div.appendChild(document.createElement("br"));
-        div.appendChild(btn);
-      }
-
-      chat.appendChild(div);
-      chat.scrollTop = chat.scrollHeight;
-    }
-
-    function sendMessage() {
-      const text = input.value.trim();
-      if (!text) return;
-      addMessage(text, "user");
-      input.value = "";
-      setTimeout(() => addMessage(getBotReply(text), "bot"), 350);
-    }
-
-    function sendQuick(text) {
-      input.value = text;
-      sendMessage();
-    }
-
-    function clearChat() {
-      chat.innerHTML = "";
-      addMessage("Sohbet temizlendi! Nasıl yardımcı olabilirim?", "bot");
-    }
-
-    function toggleTheme() {
-      const html = document.documentElement;
-      const isDark = html.getAttribute("data-theme") === "dark";
-      html.setAttribute("data-theme", isDark ? "light" : "dark");
-      document.getElementById("themeBtn").textContent = isDark ? "🌙" : "☀️";
-    }
-
-    // Pomodoro Sayacı
-    let timeLeft = 25 * 60;
-    let timerInterval = null;
-
-    function updateTimerDisplay() {
-      const m = String(Math.floor(timeLeft / 60)).padStart(2, "0");
-      const s = String(timeLeft % 60).padStart(2, "0");
-      document.getElementById("timer").textContent = `${m}:${s}`;
-    }
-
-    function toggleTimer() {
-      const btn = document.getElementById("timerBtn");
-      if (timerInterval) {
-        clearInterval(timerInterval);
-        timerInterval = null;
-        btn.textContent = "Başlat";
-      } else {
-        btn.textContent = "Durdur";
-        timerInterval = setInterval(() => {
-          if (timeLeft > 0) {
-            timeLeft--;
-            updateTimerDisplay();
-          } else {
-            clearInterval(timerInterval);
-            timerInterval = null;
-            btn.textContent = "Başlat";
-            addMessage("Harika! 25 dakikalık çalışma seansı bitti. Şimdi 5 dakika mola zamanı! 🎉", "bot");
-          }
-        }, 1000);
-      }
-    }
-
-    function resetTimer() {
-      clearInterval(timerInterval);
-      timerInterval = null;
-      timeLeft = 25 * 60;
-      document.getElementById("timerBtn").textContent = "Başlat";
-      updateTimerDisplay();
-    }
-
-    // Karşılama mesajı
-    addMessage("Merhaba! Ben BilgeKanka AI v2. Hızlı, çevrimdışı ve hatasız çalışıyorum. Babanla birlikte yukarıdaki 'Vizyon' butonuna veya 'Atasözü'ne basıp test ed
