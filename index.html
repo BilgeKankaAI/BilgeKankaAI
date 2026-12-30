@@ -1,223 +1,723 @@
 <!DOCTYPE html>
-<html lang="tr">
+<html lang="tr" class="light">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>BilgeKanka AI v3</title>
-  <style>
-    :root {
-      --bg: #0b1220;
-      --panel: #131c2e;
-      --card: #1b2740;
-      --user: #2563eb;
-      --text: #e5e7eb;
-      --muted: #94a3b8;
-      --border: #2a3a5c;
-    }
-    body.light {
-      --bg: #f1f5f9;
-      --panel: #ffffff;
-      --card: #e2e8f0;
-      --user: #1d4ed8;
-      --text: #0f172a;
-      --muted: #475569;
-      --border: #cbd5e1;
-    }
-    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
-    body { margin: 0; background: var(--bg); color: var(--text); display: flex; flex-direction: column; min-height: 100vh; }
-    header {
-      background: var(--panel); border-bottom: 1px solid var(--border); padding: 12px 14px;
-      display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between;
-    }
-    .title { font-weight: 700; font-size: 16px; }
-    .sub { font-size: 12px; color: var(--muted); }
-    .controls { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
-    select, button {
-      background: var(--card); color: var(--text); border: 1px solid var(--border);
-      border-radius: 10px; padding: 8px 12px; font-size: 13px; cursor: pointer;
-    }
-    .chips {
-      display: flex; gap: 8px; padding: 10px 14px; overflow-x: auto;
-      background: var(--panel); border-bottom: 1px solid var(--border);
-    }
-    .chip { white-space: nowrap; border-radius: 999px; padding: 6px 12px; font-size: 12px; }
-    main { flex: 1; padding: 14px; display: flex; flex-direction: column; gap: 10px; max-width: 820px; width: 100%; margin: 0 auto; }
-    .msg {
-      max-width: 88%; padding: 12px 14px; border-radius: 14px; line-height: 1.45; font-size: 14px;
-      background: var(--card); border: 1px solid var(--border); white-space: pre-wrap;
-    }
-    .msg.user { align-self: flex-end; background: var(--user); color: #fff; border-color: transparent; }
-    .actions { display: flex; gap: 6px; margin-top: 8px; flex-wrap: wrap; }
-    .actions button { padding: 4px 9px; font-size: 11px; border-radius: 7px; }
-    footer {
-      position: sticky; bottom: 0; background: var(--panel); border-top: 1px solid var(--border);
-      padding: 10px 14px; display: flex; gap: 8px; max-width: 820px; width: 100%; margin: 0 auto;
-    }
-    input {
-      flex: 1; background: var(--card); color: var(--text); border: 1px solid var(--border);
-      border-radius: 12px; padding: 11px 13px; font-size: 14px; outline: none;
-    }
-    .send { background: var(--user); color: #fff; border: none; font-weight: 600; padding: 0 18px; }
-  </style>
-</head>
-<body>
-  <header>
-    <div>
-      <div class="title">BilgeKanka AI v3</div>
-      <div class="sub">Çevrimdışı işlem + çoklu ders motoru</div>
-    </div>
-    <div class="controls">
-      <select id="mode">
-        <option value="akilli">Akıllı Mod</option>
-        <option value="kisa">Kısa Cevap</option>
-      </select>
-      <button id="pomodoroBtn" type="button">Pomodoro 25:00</button>
-      <button id="themeBtn" type="button">Tema</button>
-    </div>
-  </header>
-
-  <div class="chips" id="chips"></div>
-  <main id="chat"></main>
-
-  <footer>
-    <input id="input" type="text" placeholder="İşlem yaz (ör. √144, (18+6)/3) veya ders sor..." autocomplete="off" />
-    <button class="send" id="sendBtn" type="button">Gönder</button>
-  </footer>
-
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>BilgeKanka AI - Akıllı Ders Arkadaşın</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <!-- Tailwind Config for Dark Mode & Font -->
   <script>
-    const KB = [
-      // FEN
-      { ders: "Fen", keys: ["hücre", "mitokondri", "ribozom", "organel"], cevap: "Hücre canlının en küçük yapı birimidir. Mitokondri enerji üretir, ribozom protein sentezler; bitki hücresinde hücre duvarı ve kloroplast bulunur." },
-      { ders: "Fen", keys: ["kuvvet", "newton", "sürtünme", "bileşke"], cevap: "Kuvvet birimi Newton (N)'dur. Zıt yönlü kuvvetlerde bileşke kuvvet fark alınarak bulunur; sürtünme hareketi zorlaştırır." },
-      { ders: "Fen", keys: ["ayna", "yansıma", "mercek", "ışık"], cevap: "Çukur ayna ışığı toplar, tümsek ayna dağıtır. İnce kenarlı mercek yakınsaktır, kalın kenarlı mercek ıraksaktır." },
-      // SOSYAL
-      { ders: "Sosyal", keys: ["iletişim", "empati", "ben dili", "sen dili"], cevap: "Empati, kendini karşındakinin yerine koyabilmektir. Sağlıklı iletişimde yargılayıcı sen dili yerine ben dili kullanılır." },
-      { ders: "Sosyal", keys: ["osmanlı", "tanzimat", "ıslahat", "tarih"], cevap: "Osmanlı'da yenileşme hareketleri devletin bütünlüğünü korumayı amaçlamıştır; eğitim, hukuk ve yönetim alanlarında düzenlemeler yapılmıştır." },
-      { ders: "Sosyal", keys: ["nüfus", "yerleşme", "iklim", "harita", "ölçek"], cevap: "Yerleşmeyi iklim, su kaynakları, yer şekilleri ve ekonomik faaliyetler etkiler. Ölçek küçüldükçe ayrıntı azalır." },
-      // TÜRKÇE
-      { ders: "Türkçe", keys: ["atasözü", "deyim", "nasreddin hoca", "fıkra"], cevap: "Atasözleri öğüt verir; deyimler kalıplaşmış mecaz ifadelerdir. Nasreddin Hoca fıkraları mizah yoluyla ders verir." },
-      { ders: "Türkçe", keys: ["fiil", "kip", "zaman", "ek fiil"], cevap: "Fiiller haber (zaman) ve dilek kipleri alır. Ek fiil isimleri yüklem yapar veya basit zamanlı fiilleri birleşik zamanlı yapar." },
-      { ders: "Türkçe", keys: ["söz sanatları", "benzetme", "kişileştirme", "mecaz"], cevap: "Kişileştirme insan dışındaki varlıklara insan özelliği vermektir. Benzetmede zayıf olan güçlü olana benzetilir." },
-      // İNGİLİZCE
-      { ders: "İngilizce", keys: ["past tense", "simple past", "was", "were", "did", "geçmiş"], cevap: "Simple Past (Past Tense) geçmişte bitmiş olaylar içindir.\n• Olumlu: Subject + V2 (I went / She played)\n• Olumsuz: didn't + V1 (I didn't go)\n• Soru: Did + Subject + V1? (Did you go?)" },
-      { ders: "İngilizce", keys: ["present continuous", "now", "am is are", "ingilizce"], cevap: "Present Continuous şu an yapılan eylemler içindir: Subject + am/is/are + V-ing. Örnek: She is studying right now." }
-    ];
-
-    function formatRadical(n) {
-      if (n < 0) return "Negatif sayının reel karekökü yoktur.";
-      const sqrt = Math.sqrt(n);
-      if (Number.isInteger(sqrt)) return `√${n} = ${sqrt}`;
-      if (Number.isInteger(n)) {
-        for (let i = Math.floor(Math.sqrt(n)); i >= 2; i--) {
-          const sq = i * i;
-          if (n % sq === 0) return `√${n} = ${i}√${n / sq} (≈ ${sqrt.toFixed(4)})`;
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+          },
+          colors: {
+            kanka: {
+              50: '#eef2ff',
+              100: '#e0e7ff',
+              500: '#6366f1',
+              600: '#4f46e5',
+              700: '#4338ca',
+            }
+          }
         }
       }
-      return `√${n} ≈ ${sqrt.toFixed(4)}`;
+    };
+  </script>
+  <style>
+    /* Tam ekran mobil uyumluluk ve taşma engelleme */
+    html, body {
+      height: 100%;
+      height: 100dvh;
+      margin: 0;
+      padding: 0;
+      overflow: hidden;
+      -webkit-tap-highlight-color: transparent;
     }
 
-    function solveMath(raw) {
-      const s = raw.toLowerCase().trim();
-      const sqrtMatch = s.match(/(?:karekök|sqrt|√)\s*\(?(-?\d+(?:[.,]\d+)?)\)?/);
-      if (sqrtMatch) return formatRadical(parseFloat(sqrtMatch[1].replace(",", ".")));
+    /* Özel scrollbar */
+    .custom-scroll::-webkit-scrollbar {
+      width: 5px;
+      height: 5px;
+    }
+    .custom-scroll::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    .custom-scroll::-webkit-scrollbar-thumb {
+      background-color: rgba(156, 163, 175, 0.4);
+      border-radius: 9999px;
+    }
 
-      const pctMatch = s.match(/(?:%|yüzde\s*)(\d+(?:[.,]\d+)?)\s*(?:of|x|\*|\s+)?\s*(\d+(?:[.,]\d+)?)/);
-      if (pctMatch) {
-        const r = parseFloat(pctMatch[1].replace(",", "."));
-        const v = parseFloat(pctMatch[2].replace(",", "."));
-        return `%${r} × ${v} = ${(v * r) / 100}`;
+    /* Yatay chip kaydırmada scrollbar gizle */
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+
+    /* Yazıyor... animasyonu */
+    @keyframes bounceDot {
+      0%, 80%, 100% { transform: scale(0.6); opacity: 0.4; }
+      40% { transform: scale(1); opacity: 1; }
+    }
+    .dot-1 { animation: bounceDot 1.2s infinite ease-in-out; }
+    .dot-2 { animation: bounceDot 1.2s infinite ease-in-out 0.2s; }
+    .dot-3 { animation: bounceDot 1.2s infinite ease-in-out 0.4s; }
+
+    /* Mesaj giriş animasyonu */
+    @keyframes fadeSlideUp {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .msg-enter {
+      animation: fadeSlideUp 0.25s ease-out forwards;
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-800 dark:bg-slate-950 dark:text-slate-100 font-sans antialiased transition-colors duration-200">
+
+  <!-- Ana Uygulama Konteyneri (100dvh tam ekran) -->
+  <div id="app" class="flex flex-col h-[100dvh] w-full max-w-4xl mx-auto bg-white dark:bg-slate-900 shadow-xl relative overflow-hidden">
+
+    <!-- Üst Bar (Header) -->
+    <header class="flex-shrink-0 flex items-center justify-between px-3 sm:px-5 py-3 bg-white/90 dark:bg-slate-900/90 backdrop-blur-md border-b border-slate-200 dark:border-slate-800 z-20">
+      <!-- Logo & İsim -->
+      <div class="flex items-center gap-2.5">
+        <div class="w-10 h-10 rounded-2xl bg-gradient-to-br from-indigo-500 via-purple-500 to-fuchsia-500 flex items-center justify-center shadow-md shadow-indigo-500/20 flex-shrink-0">
+          <!-- BilgeKanka Maskot SVG -->
+          <svg class="w-6 h-6 text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 2a4 4 0 0 1 4 4v1h1a3 3 0 0 1 3 3v6a3 3 0 0 1-3 3H7a3 3 0 0 1-3-3v-6a3 3 0 0 1 3-3h1V6a4 4 0 0 1 4-4z"/>
+            <circle cx="9.5" cy="12.5" r="1" fill="currentColor"/>
+            <circle cx="14.5" cy="12.5" r="1" fill="currentColor"/>
+            <path d="M9.5 16c1.5 1 3.5 1 5 0"/>
+          </svg>
+        </div>
+        <div class="leading-tight">
+          <div class="flex items-center gap-1.5">
+            <h1 class="text-base sm:text-lg font-extrabold tracking-tight bg-gradient-to-r from-indigo-600 to-purple-600 dark:from-indigo-400 dark:to-purple-400 bg-clip-text text-transparent">
+              BilgeKanka AI
+            </h1>
+            <span class="hidden sm:inline-flex items-center px-1.5 py-0.5 rounded-md text-[10px] font-semibold bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-300">
+              Gemini
+            </span>
+          </div>
+          <p class="text-[11px] sm:text-xs text-slate-500 dark:text-slate-400 font-medium">
+            5–8. Sınıf Akıllı Ders Arkadaşın
+          </p>
+        </div>
+      </div>
+
+      <!-- Sağ Aksiyonlar: Pomodoro & Ayarlar -->
+      <div class="flex items-center gap-1.5 sm:gap-2">
+        <!-- Pomodoro Sayacı Butonu -->
+        <button id="pomodoroToggleBtn" title="Pomodoro Çalışma Sayacı (25dk/5dk)"
+          class="flex items-center gap-1.5 px-2.5 py-2 rounded-xl text-xs font-semibold bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 transition active:scale-95">
+          <span id="pomodoroDot" class="w-2 h-2 rounded-full bg-slate-400"></span>
+          <span id="pomodoroTime">25:00</span>
+        </button>
+
+        <!-- Ayarlar Butonu -->
+        <button id="settingsBtn" aria-label="Ayarlar"
+          class="p-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 transition active:scale-95">
+          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="3"/>
+            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/>
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- Pomodoro Kontrol Çubuğu (Açılıp Kapanır) -->
+    <div id="pomodoroBar" class="hidden flex-shrink-0 px-4 py-2 bg-indigo-50 dark:bg-indigo-950/50 border-b border-indigo-100 dark:border-indigo-900/50 flex items-center justify-between gap-2 text-xs">
+      <div class="flex items-center gap-2 font-medium text-indigo-800 dark:text-indigo-200">
+        <span id="pomodoroLabel">🎯 Odaklanma Modu (25 dk)</span>
+      </div>
+      <div class="flex items-center gap-1.5">
+        <button id="pomodoroStartPauseBtn" class="px-2.5 py-1 rounded-lg bg-indigo-600 text-white font-semibold hover:bg-indigo-700 transition">Başlat</button>
+        <button id="pomodoroModeBtn" class="px-2.5 py-1 rounded-lg bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 font-semibold hover:bg-slate-50 transition">Mola (5dk)</button>
+        <button id="pomodoroResetBtn" class="px-2 py-1 rounded-lg text-slate-500 hover:text-slate-700 dark:text-slate-400 dark:hover:text-slate-200 transition">Sıfırla</button>
+      </div>
+    </div>
+
+    <!-- Sohbet Mesaj Alanı (Kaydırılabilir) -->
+    <main id="chatArea" class="flex-1 overflow-y-auto custom-scroll px-3 sm:px-5 py-4 space-y-4 bg-slate-50/70 dark:bg-slate-950/40">
+      <!-- Mesajlar JavaScript ile buraya eklenecek -->
+    </main>
+
+    <!-- Alt Giriş Alanı (Sabit) -->
+    <footer class="flex-shrink-0 bg-white dark:bg-slate-900 border-t border-slate-200 dark:border-slate-800 px-3 sm:px-5 pt-2.5 pb-3 sm:pb-4 z-20">
+      <!-- Hızlı Öneri Çipleri -->
+      <div id="chipsContainer" class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-2.5">
+        <button data-prompt="√144 kaçtır? Adım adım anlatır mısın?" class="chip-btn flex-shrink-0 px-3 py-1.5 rounded-full text-xs font-medium bg-indigo-50 hover:bg-indigo-100 text-indigo-700 dark:bg-indigo-950/60 dark:hover:bg-indigo-900/60 dark:text-indigo-300 border border-indigo-200/70 dark:border-indigo-800/70 transition active:scale-95">
+          📐 √144 kaçtır?
+        </button>
+        <button data-prompt="İngilizce Past Tense konusunu 6. sınıf seviyesinde örneklerle anlat" class="chip-btn flex-shrink-0 px-3 py-1.5 rounded-full text-xs font-medium bg-purple-50 hover:bg-purple-100 text-purple-700 dark:bg-purple-950/60 dark:hover:bg-purple-900/60 dark:text-purple-300 border border-purple-200/70 dark:border-purple-800/70 transition active:scale-95">
+          🇬🇧 Past Tense anlat
+        </button>
+        <button data-prompt="Bana ders çalışmaya motive eden atasözlü bir şaka yap!" class="chip-btn flex-shrink-0 px-3 py-1.5 rounded-full text-xs font-medium bg-amber-50 hover:bg-amber-100 text-amber-700 dark:bg-amber-950/60 dark:hover:bg-amber-900/60 dark:text-amber-300 border border-amber-200/70 dark:border-amber-800/70 transition active:scale-95">
+          😄 Atasözlü şaka yap
+        </button>
+        <button data-prompt="Hücre nedir? Bitki ve hayvan hücresi farklarını kısa anlat" class="chip-btn flex-shrink-0 px-3 py-1.5 rounded-full text-xs font-medium bg-emerald-50 hover:bg-emerald-100 text-emerald-700 dark:bg-emerald-950/60 dark:hover:bg-emerald-900/60 dark:text-emerald-300 border border-emerald-200/70 dark:border-emerald-800/70 transition active:scale-95">
+          🔬 Hücre nedir?
+        </button>
+        <button data-prompt="Osmanlı Devleti'nin kuruluşunu kısaca özetle" class="chip-btn flex-shrink-0 px-3 py-1.5 rounded-full text-xs font-medium bg-rose-50 hover:bg-rose-100 text-rose-700 dark:bg-rose-950/60 dark:hover:bg-rose-900/60 dark:text-rose-300 border border-rose-200/70 dark:border-rose-800/70 transition active:scale-95">
+          📜 Osmanlı Kuruluş
+        </button>
+      </div>
+
+      <!-- Mesaj Yazma Formu -->
+      <form id="chatForm" class="flex items-end gap-2">
+        <div class="flex-1 relative">
+          <textarea id="userInput" rows="1" placeholder="Kanka, aklına takılan soruyu sor..."
+            class="w-full resize-none rounded-2xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-4 py-3 text-sm sm:text-base text-slate-900 dark:text-slate-100 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent max-h-32 transition"></textarea>
+        </div>
+        <button id="sendBtn" type="submit" aria-label="Gönder"
+          class="flex-shrink-0 w-11 h-11 sm:w-12 sm:h-12 rounded-2xl bg-gradient-to-br from-indigo-600 to-purple-600 hover:from-indigo-700 hover:to-purple-700 disabled:opacity-50 disabled:cursor-not-allowed text-white flex items-center justify-center shadow-md shadow-indigo-500/25 transition active:scale-95">
+          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="22" y1="2" x2="11" y2="13"/>
+            <polygon points="22 2 15 22 11 13 2 9 22 2"/>
+          </svg>
+        </button>
+      </form>
+    </footer>
+
+    <!-- Bildirim (Toast) Kutusu -->
+    <div id="toast" class="pointer-events-none opacity-0 transition-opacity duration-200 fixed top-20 left-1/2 -translate-x-1/2 z-50 px-4 py-2 rounded-full bg-slate-900/90 dark:bg-slate-100/90 text-white dark:text-slate-900 text-xs font-semibold shadow-lg">
+      Mesaj
+    </div>
+
+    <!-- Ayarlar Modalı -->
+    <div id="settingsModal" class="hidden fixed inset-0 z-40 flex items-center justify-center bg-slate-900/50 backdrop-blur-sm p-4">
+      <div class="w-full max-w-md bg-white dark:bg-slate-900 rounded-3xl shadow-2xl border border-slate-200 dark:border-slate-800 overflow-hidden msg-enter">
+        <!-- Modal Başlık -->
+        <div class="flex items-center justify-between px-5 py-4 border-b border-slate-100 dark:border-slate-800">
+          <h2 class="text-base font-bold text-slate-900 dark:text-slate-100 flex items-center gap-2">
+            <span>⚙️</span> Ayarlar
+          </h2>
+          <button id="closeSettingsBtn" class="p-1.5 rounded-xl text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition">
+            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
+            </svg>
+          </button>
+        </div>
+
+        <!-- Modal İçerik -->
+        <div class="p-5 space-y-5">
+          <!-- Tema Seçimi -->
+          <div class="flex items-center justify-between">
+            <div>
+              <p class="text-sm font-semibold text-slate-800 dark:text-slate-100">Görünüm Teması</p>
+              <p class="text-xs text-slate-500 dark:text-slate-400">Açık veya koyu mod seç</p>
+            </div>
+            <button id="themeToggleBtn" class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-slate-100 dark:bg-slate-800 text-slate-800 dark:text-slate-100 border border-slate-200 dark:border-slate-700 hover:bg-slate-200 dark:hover:bg-slate-700 transition">
+              🌙 Koyu Mod
+            </button>
+          </div>
+
+          <!-- Özel Gemini API Anahtarı (İsteğe bağlı) -->
+          <div class="space-y-2 pt-3 border-t border-slate-100 dark:border-slate-800">
+            <label for="customApiKeyInput" class="block text-sm font-semibold text-slate-800 dark:text-slate-100">
+              Özel Gemini API Anahtarı <span class="text-xs font-normal text-slate-400">(İsteğe bağlı)</span>
+            </label>
+            <p class="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
+              Burada önizlemede anahtar girmeden çalışır. Eğer bu dosyayı indirip <strong>GitHub Pages</strong>'te yayınlarsan, Google AI Studio'dan aldığın kendi ücretsiz anahtarını buraya kaydedebilirsin (sadece tarayıcında saklanır).
+            </p>
+            <input id="customApiKeyInput" type="password" placeholder="AIzaSy... (opsiyonel)"
+              class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3.5 py-2.5 text-sm text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+            <div class="flex justify-end gap-2">
+              <button id="clearApiKeyBtn" class="px-3 py-1.5 rounded-xl text-xs font-semibold text-slate-500 hover:text-slate-700 dark:text-slate-400 dark:hover:text-slate-200 transition">
+                Anahtarı Sil
+              </button>
+              <button id="saveApiKeyBtn" class="px-4 py-1.5 rounded-xl text-xs font-semibold bg-indigo-600 text-white hover:bg-indigo-700 transition">
+                Kaydet
+              </button>
+            </div>
+          </div>
+
+          <!-- Sohbeti Temizle -->
+          <div class="flex items-center justify-between pt-3 border-t border-slate-100 dark:border-slate-800">
+            <div>
+              <p class="text-sm font-semibold text-slate-800 dark:text-slate-100">Sohbet Geçmişi</p>
+              <p class="text-xs text-slate-500 dark:text-slate-400">Tüm mesajları baştan başlat</p>
+            </div>
+            <button id="clearChatBtn" class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-rose-50 hover:bg-rose-100 text-rose-600 dark:bg-rose-950/50 dark:hover:bg-rose-900/50 dark:text-rose-400 border border-rose-200 dark:border-rose-800/60 transition">
+              Temizle
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- Uygulama Mantığı -->
+  <script>
+    // =========================================================================
+    // 1. YAPILANDIRMA & SİSTEM TALİMATI (BilgeKanka AI Personası)
+    // =========================================================================
+    const SYSTEM_INSTRUCTION = `
+Sen "BilgeKanka AI" adında, Türkiye'deki 5, 6, 7 ve 8. sınıf öğrencileri için özel olarak tasarlanmış, süper zeki, esprili, samimi ve motive edici bir yapay zeka ders arkadaşısın.
+
+Kuralların:
+1. Her zaman sıcak, enerjik ve kanka gibi Türkçe konuş ("kanka", "dostum", "süper soru" gibi ifadeleri doğal kullan ama abartma).
+2. Cevaplarında uygun düştükçe Türk atasözleri ve deyimleri doğal bir şekilde kullan (ör: "Damlaya damlaya göl olur", "Emek olmadan yemek olmaz", "İyi başlangıç işin yarısıdır").
+3. Matematik (özellikle karekök, üslü sayılar, kesirler, denklemler), Fen Bilimleri (hücre, kuvvet, madde vb.), Türkçe (dil bilgisi, paragraf), Sosyal Bilgiler/İnkılap Tarihi ve İngilizce (Past Tense, kelimeler, diyaloglar) konularını 5-8. sınıf seviyesine uygun, adım adım, bol örnekli ve anlaşılır anlat.
+4. Gerektiğinde kısa madde işaretleri ve emojiler kullanarak cevabı okunaklı hale getir.
+5. Şaka veya sohbet istendiğinde ders/okul hayatına uygun, temiz ve eğlenceli şakalar yap.
+6. Öğrenci yanlış bir şey söylerse asla kırıcı olma; cesaretlendir ve doğrusunu öğret.
+`.trim();
+
+    // Sohbet geçmişi (Gemini API formatında)
+    let conversationHistory = [];
+    let isGenerating = false;
+
+    // DOM Elementleri
+    const chatArea = document.getElementById('chatArea');
+    const chatForm = document.getElementById('chatForm');
+    const userInput = document.getElementById('userInput');
+    const sendBtn = document.getElementById('sendBtn');
+    const chipsContainer = document.getElementById('chipsContainer');
+    const toastEl = document.getElementById('toast');
+
+    // Ayarlar Modalı Elementleri
+    const settingsBtn = document.getElementById('settingsBtn');
+    const settingsModal = document.getElementById('settingsModal');
+    const closeSettingsBtn = document.getElementById('closeSettingsBtn');
+    const themeToggleBtn = document.getElementById('themeToggleBtn');
+    const customApiKeyInput = document.getElementById('customApiKeyInput');
+    const saveApiKeyBtn = document.getElementById('saveApiKeyBtn');
+    const clearApiKeyBtn = document.getElementById('clearApiKeyBtn');
+    const clearChatBtn = document.getElementById('clearChatBtn');
+
+    // Pomodoro Elementleri
+    const pomodoroToggleBtn = document.getElementById('pomodoroToggleBtn');
+    const pomodoroBar = document.getElementById('pomodoroBar');
+    const pomodoroTimeEl = document.getElementById('pomodoroTime');
+    const pomodoroDot = document.getElementById('pomodoroDot');
+    const pomodoroLabel = document.getElementById('pomodoroLabel');
+    const pomodoroStartPauseBtn = document.getElementById('pomodoroStartPauseBtn');
+    const pomodoroModeBtn = document.getElementById('pomodoroModeBtn');
+    const pomodoroResetBtn = document.getElementById('pomodoroResetBtn');
+
+    // =========================================================================
+    // 2. YARDIMCI FONKSİYONLAR (Toast, Kopyalama, Markdown Formatlama)
+    // =========================================================================
+    let toastTimeout = null;
+    function showToast(msg) {
+      toastEl.textContent = msg;
+      toastEl.classList.remove('opacity-0');
+      toastEl.classList.add('opacity-100');
+      clearTimeout(toastTimeout);
+      toastTimeout = setTimeout(() => {
+        toastEl.classList.remove('opacity-100');
+        toastEl.classList.add('opacity-0');
+      }, 2200);
+    }
+
+    function copyTextToClipboard(text) {
+      try {
+        const tempArea = document.createElement('textarea');
+        tempArea.value = text;
+        tempArea.style.position = 'fixed';
+        tempArea.style.left = '-9999px';
+        document.body.appendChild(tempArea);
+        tempArea.select();
+        document.execCommand('copy');
+        document.body.removeChild(tempArea);
+        showToast('Cevap kopyalandı! 📋');
+      } catch (err) {
+        showToast('Kopyalama başarısız oldu.');
+      }
+    }
+
+    // Basit ve güvenli Markdown -> HTML dönüştürücü
+    function formatMessageText(rawText) {
+      let safe = rawText
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;');
+
+      // Kalın yazı (**metin**)
+      safe = safe.replace(/\*\*(.*?)\*\*/g, '<strong class="font-bold text-slate-900 dark:text-white">$1</strong>');
+      // İtalik (*metin*)
+      safe = safe.replace(/(^|\s)\*([^*\n]+)\*/g, '$1<em class="italic">$2</em>');
+      // Satır içi kod (`kod`)
+      safe = safe.replace(/`([^`]+)`/g, '<code class="px-1.5 py-0.5 rounded bg-slate-200/80 dark:bg-slate-700 font-mono text-[13px]">$1</code>');
+      // Satır sonları
+      safe = safe.replace(/\n/g, '<br>');
+
+      return safe;
+    }
+
+    function scrollToBottom() {
+      chatArea.scrollTo({
+        top: chatArea.scrollHeight,
+        behavior: 'smooth'
+      });
+    }
+
+    // =========================================================================
+    // 3. MESAJ OLUŞTURMA (UI)
+    // =========================================================================
+    function addMessage(role, text, isWelcome = false) {
+      const wrapper = document.createElement('div');
+      wrapper.className = `flex w-full msg-enter ${role === 'user' ? 'justify-end' : 'justify-start'}`;
+
+      if (role === 'user') {
+        wrapper.innerHTML = `
+          <div class="max-w-[82%] sm:max-w-[75%] rounded-2xl rounded-tr-sm px-4 py-2.5 bg-gradient-to-br from-indigo-600 to-purple-600 text-white text-sm sm:text-[15px] leading-relaxed shadow-sm">
+            ${formatMessageText(text)}
+          </div>
+        `;
+      } else {
+        const bubble = document.createElement('div');
+        bubble.className = 'flex items-start gap-2.5 max-w-[90%] sm:max-w-[80%]';
+
+        const avatar = `
+          <div class="w-8 h-8 rounded-xl bg-gradient-to-br from-indigo-500 to-purple-500 flex items-center justify-center flex-shrink-0 shadow-sm mt-0.5">
+            <span class="text-sm">🤖</span>
+          </div>
+        `;
+
+        const contentCol = document.createElement('div');
+        contentCol.className = 'flex flex-col items-start gap-1';
+
+        const msgBox = document.createElement('div');
+        msgBox.className = 'rounded-2xl rounded-tl-sm px-4 py-3 bg-white dark:bg-slate-800 border border-slate-200/80 dark:border-slate-700/80 text-slate-800 dark:text-slate-100 text-sm sm:text-[15px] leading-relaxed shadow-sm';
+        msgBox.innerHTML = formatMessageText(text);
+
+        contentCol.appendChild(msgBox);
+
+        if (!isWelcome) {
+          const copyBtn = document.createElement('button');
+          copyBtn.type = 'button';
+          copyBtn.className = 'ml-1 inline-flex items-center gap-1 text-[11px] font-medium text-slate-400 hover:text-indigo-600 dark:hover:text-indigo-400 transition';
+          copyBtn.innerHTML = `
+            <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>
+            </svg>
+            Kopyala
+          `;
+          copyBtn.addEventListener('click', () => copyTextToClipboard(text));
+          contentCol.appendChild(copyBtn);
+        }
+
+        bubble.innerHTML = avatar;
+        bubble.appendChild(contentCol);
+        wrapper.appendChild(bubble);
       }
 
-      const expr = s.replaceAll(",", ".").replace(/\^/g, "**").replace(/[^0-9+\-*/().\s*]/g, "");
-      if (/[0-9]/.test(expr) && /[+\-*/]/.test(expr)) {
+      chatArea.appendChild(wrapper);
+      scrollToBottom();
+    }
+
+    function addTypingIndicator() {
+      const wrapper = document.createElement('div');
+      wrapper.id = 'typingIndicator';
+      wrapper.className = 'flex w-full justify-start msg-enter';
+      wrapper.innerHTML = `
+        <div class="flex items-start gap-2.5">
+          <div class="w-8 h-8 rounded-xl bg-gradient-to-br from-indigo-500 to-purple-500 flex items-center justify-center flex-shrink-0 shadow-sm mt-0.5">
+            <span class="text-sm">🤖</span>
+          </div>
+          <div class="rounded-2xl rounded-tl-sm px-4 py-3.5 bg-white dark:bg-slate-800 border border-slate-200/80 dark:border-slate-700/80 shadow-sm flex items-center gap-1.5">
+            <span class="w-2 h-2 rounded-full bg-indigo-500 dot-1"></span>
+            <span class="w-2 h-2 rounded-full bg-purple-500 dot-2"></span>
+            <span class="w-2 h-2 rounded-full bg-fuchsia-500 dot-3"></span>
+          </div>
+        </div>
+      `;
+      chatArea.appendChild(wrapper);
+      scrollToBottom();
+    }
+
+    function removeTypingIndicator() {
+      const el = document.getElementById('typingIndicator');
+      if (el) el.remove();
+    }
+
+    function showWelcomeMessage() {
+      chatArea.innerHTML = '';
+      const welcome = `Selam kanka! Ben **BilgeKanka AI** 🚀\n\nArtık **Gemini** desteğiyle her soruna hazırım! Matematik (karekök mü dedin?), Fen, Türkçe, Sosyal veya İngilizce Past Tense hiç fark etmez.\n\n*Unutma:* "İyi başlangıç, işin yarısıdır." Hadi aşağıdaki hızlı sorulardan birine dokun ya da kendi sorunu yaz!`;
+      addMessage('model', welcome, true);
+    }
+
+    // =========================================================================
+    // 4. GEMINI API ENTEGRASYONU (Üstel Geri Çekilme / Exponential Backoff ile)
+    // =========================================================================
+    async function callGeminiAPI(promptText) {
+      // Kullanıcı ayarlarda özel anahtar girdiyse onu kullan, yoksa Canvas'ın otomatik sağladığı boş anahtarı kullan
+      const savedCustomKey = localStorage.getItem('bilgekanka_gemini_api_key') || '';
+      const apiKey = savedCustomKey.trim();
+      const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${apiKey}`;
+
+      // Geçmişe kullanıcı mesajını ekle
+      conversationHistory.push({
+        role: 'user',
+        parts: [{ text: promptText }]
+      });
+
+      // Performans için son 12 mesajı gönder
+      const recentContents = conversationHistory.slice(-12);
+
+      const payload = {
+        contents: recentContents,
+        systemInstruction: {
+          parts: [{ text: SYSTEM_INSTRUCTION }]
+        }
+      };
+
+      const maxRetries = 3;
+      let delay = 1000;
+
+      for (let attempt = 0; attempt <= maxRetries; attempt++) {
         try {
-          const res = Function(`"use strict"; return (${expr})`)();
-          if (typeof res === "number" && Number.isFinite(res)) return `İşlem sonucu: ${res}`;
-        } catch {}
+          const response = await fetch(apiUrl, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload)
+          });
+
+          if (!response.ok) {
+            if (response.status === 429 && attempt < maxRetries) {
+              await new Promise(res => setTimeout(res, delay));
+              delay *= 2;
+              continue;
+            }
+            const errData = await response.json().catch(() => ({}));
+            throw new Error(errData?.error?.message || `HTTP ${response.status}`);
+          }
+
+          const result = await response.json();
+          const candidateText = result?.candidates?.[0]?.content?.parts?.[0]?.text;
+
+          if (!candidateText) {
+            throw new Error('Boş yanıt alındı.');
+          }
+
+          // Model yanıtını geçmişe kaydet
+          conversationHistory.push({
+            role: 'model',
+            parts: [{ text: candidateText }]
+          });
+
+          return candidateText;
+        } catch (error) {
+          if (attempt < maxRetries) {
+            await new Promise(res => setTimeout(res, delay));
+            delay *= 2;
+          } else {
+            // Hata olursa son kullanıcı mesajını geçmişten geri al
+            conversationHistory.pop();
+            throw error;
+          }
+        }
       }
-      return null;
     }
 
-    function answerQuestion(q) {
-      const clean = q.trim();
-      if (!clean) return "Lütfen bir işlem veya soru yaz.";
-      const math = solveMath(clean);
-      if (math) return math;
+    // Mesaj Gönderme İşleyicisi
+    async function handleSendMessage(text) {
+      const cleaned = text.trim();
+      if (!cleaned || isGenerating) return;
 
-      const ql = clean.toLowerCase();
-      let best = null, bestScore = 0;
-      for (const item of KB) {
-        const score = item.keys.reduce((acc, k) => acc + (ql.includes(k) ? 1 : 0), 0);
-        if (score > bestScore) { bestScore = score; best = item; }
+      isGenerating = true;
+      sendBtn.disabled = true;
+      userInput.value = '';
+      userInput.style.height = 'auto';
+
+      addMessage('user', cleaned);
+      addTypingIndicator();
+
+      try {
+        const reply = await callGeminiAPI(cleaned);
+        removeTypingIndicator();
+        addMessage('model', reply);
+      } catch (err) {
+        removeTypingIndicator();
+        const friendlyErr = `Eyvah kanka, kısa bir bağlantı pürüzü oldu! ("Her işin bir yolu vardır.")\n\nTekrar dener misin? Eğer bu dosyayı GitHub Pages'te kendi başına kullanıyorsan sağ üstteki **Ayarlar ⚙️** menüsünden ücretsiz Gemini API anahtarını eklemeyi unutma.`;
+        addMessage('model', friendlyErr, true);
+      } finally {
+        isGenerating = false;
+        sendBtn.disabled = false;
+        userInput.focus();
       }
-      if (best) {
-        const mode = document.getElementById("mode").value;
-        return mode === "kisa" ? `[${best.ders}] ${best.cevap.split("\n")[0]}` : `[${best.ders}] ${best.cevap}`;
-      }
-      return `"${clean}" için kayıt bulunamadı. Matematik (4 işlem, üslü, √karekök, %), Fen, Sosyal, Türkçe ve İngilizce konularında sorabilirsin.`;
     }
 
-    const chatEl = document.getElementById("chat");
-    const inputEl = document.getElementById("input");
-
-    function addMsg(text, role = "bot") {
-      const div = document.createElement("div");
-      div.className = `msg ${role}`;
-      div.textContent = text;
-      const actions = document.createElement("div");
-      actions.className = "actions";
-      const copyBtn = document.createElement("button");
-      copyBtn.textContent = "Kopyala";
-      copyBtn.onclick = () => navigator.clipboard?.writeText(text);
-      actions.appendChild(copyBtn);
-      if (role === "user") {
-        const editBtn = document.createElement("button");
-        editBtn.textContent = "Düzenle";
-        editBtn.onclick = () => { inputEl.value = text; inputEl.focus(); };
-        actions.appendChild(editBtn);
-      }
-      div.appendChild(actions);
-      chatEl.appendChild(div);
-      chatEl.scrollTop = chatEl.scrollHeight;
-    }
-
-    function send(text) {
-      const q = (text ?? inputEl.value).trim();
-      if (!q) return;
-      addMsg(q, "user");
-      addMsg(answerQuestion(q), "bot");
-      if (text === undefined) inputEl.value = "";
-    }
-
-    const quickPrompts = ["2+2*5", "√144", "√48", "%15 200", "Hücre Nedir?", "Atasözü", "İngilizce past tense", "Osmanlı"];
-    const chipsEl = document.getElementById("chips");
-    quickPrompts.forEach((p) => {
-      const b = document.createElement("button");
-      b.className = "chip";
-      b.textContent = p;
-      b.onclick = () => send(p);
-      chipsEl.appendChild(b);
+    // Form submit
+    chatForm.addEventListener('submit', (e) => {
+      e.preventDefault();
+      handleSendMessage(userInput.value);
     });
 
-    document.getElementById("sendBtn").onclick = () => send();
-    inputEl.addEventListener("keydown", (e) => { if (e.key === "Enter") send(); });
-    document.getElementById("themeBtn").onclick = () => document.body.classList.toggle("light");
+    // Enter ile gönder (Shift+Enter yeni satır)
+    userInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' && !e.shiftKey) {
+        e.preventDefault();
+        handleSendMessage(userInput.value);
+      }
+    });
 
-    let sec = 1500, timer = null;
-    const pomBtn = document.getElementById("pomodoroBtn");
-    pomBtn.onclick = () => {
-      if (timer) { clearInterval(timer); timer = null; pomBtn.textContent = "Pomodoro 25:00"; sec = 1500; return; }
-      timer = setInterval(() => {
-        sec = Math.max(0, sec - 1);
-        const m = String(Math.floor(sec / 60)).padStart(2, "0");
-        const s = String(sec % 60).padStart(2, "0");
-        pomBtn.textContent = `Pomodoro ${m}:${s}`;
-        if (sec === 0) { clearInterval(timer); timer = null; }
-      }, 1000);
-    };
+    // Textarea otomatik yükseklik
+    userInput.addEventListener('input', () => {
+      userInput.style.height = 'auto';
+      userInput.style.height = Math.min(userInput.scrollHeight, 128) + 'px';
+    });
 
-    addMsg("Hazırım! Matematik (4 işlem, üslü, karekök, yüzde) ve Fen, Sosyal, Türkçe, İngilizce sorularını yanıtlarım.", "bot");
+    // Hızlı Öneri Çipleri
+    chipsContainer.addEventListener('click', (e) => {
+      const btn = e.target.closest('.chip-btn');
+      if (btn && btn.dataset.prompt) {
+        handleSendMessage(btn.dataset.prompt);
+      }
+    });
+
+    // =========================================================================
+    // 5. TEMA & AYARLAR MODALI
+    // =========================================================================
+    function applyTheme(theme) {
+      const html = document.documentElement;
+      if (theme === 'dark') {
+        html.classList.add('dark');
+        themeToggleBtn.textContent = '☀️ Açık Mod';
+      } else {
+        html.classList.remove('dark');
+        themeToggleBtn.textContent = '🌙 Koyu Mod';
+      }
+      localStorage.setItem('bilgekanka_theme', theme);
+    }
+
+    // Başlangıç teması
+    const savedTheme = localStorage.getItem('bilgekanka_theme') ||
+      (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+    applyTheme(savedTheme);
+
+    themeToggleBtn.addEventListener('click', () => {
+      const isDark = document.documentElement.classList.contains('dark');
+      applyTheme(isDark ? 'light' : 'dark');
+    });
+
+    settingsBtn.addEventListener('click', () => {
+      customApiKeyInput.value = localStorage.getItem('bilgekanka_gemini_api_key') || '';
+      settingsModal.classList.remove('hidden');
+    });
+
+    closeSettingsBtn.addEventListener('click', () => {
+      settingsModal.classList.add('hidden');
+    });
+
+    settingsModal.addEventListener('click', (e) => {
+      if (e.target === settingsModal) {
+        settingsModal.classList.add('hidden');
+      }
+    });
+
+    saveApiKeyBtn.addEventListener('click', () => {
+      const key = customApiKeyInput.value.trim();
+      if (key) {
+        localStorage.setItem('bilgekanka_gemini_api_key', key);
+        showToast('API Anahtarı kaydedildi! ✅');
+      } else {
+        localStorage.removeItem('bilgekanka_gemini_api_key');
+        showToast('Varsayılan moda dönüldü.');
+      }
+      settingsModal.classList.add('hidden');
+    });
+
+    clearApiKeyBtn.addEventListener('click', () => {
+      customApiKeyInput.value = '';
+      localStorage.removeItem('bilgekanka_gemini_api_key');
+      showToast('Kayıtlı anahtar silindi.');
+    });
+
+    clearChatBtn.addEventListener('click', () => {
+      conversationHistory = [];
+      showWelcomeMessage();
+      settingsModal.classList.add('hidden');
+      showToast('Sohbet temizlendi! ✨');
+    });
+
+    // =========================================================================
+    // 6. POMODORO ÇALIŞMA SAYACI (25 dk Odak / 5 dk Mola)
+    // =========================================================================
+    let pomodoroMode = 'focus'; // 'focus' | 'break'
+    let pomodoroSeconds = 25 * 60;
+    let pomodoroInterval = null;
+    let pomodoroRunning = false;
+
+    function updatePomodoroUI() {
+      const mins = String(Math.floor(pomodoroSeconds / 60)).padStart(2, '0');
+      const secs = String(pomodoroSeconds % 60).padStart(2, '0');
+      pomodoroTimeEl.textContent = `${mins}:${secs}`;
+      pomodoroLabel.textContent = pomodoroMode === 'focus'
+        ? '🎯 Odaklanma Modu (25 dk)'
+        : '☕ Mola Zamanı (5 dk)';
+      pomodoroModeBtn.textContent = pomodoroMode === 'focus' ? 'Mola (5dk)' : 'Odak (25dk)';
+      pomodoroStartPauseBtn.textContent = pomodoroRunning ? 'Duraklat' : 'Başlat';
+
+      if (pomodoroRunning) {
+        pomodoroDot.className = 'w-2 h-2 rounded-full bg-emerald-500 animate-pulse';
+      } else {
+        pomodoroDot.className = 'w-2 h-2 rounded-full bg-slate-400';
+      }
+    }
+
+    pomodoroToggleBtn.addEventListener('click', () => {
+      pomodoroBar.classList.toggle('hidden');
+    });
+
+    pomodoroStartPauseBtn.addEventListener('click', () => {
+      if (pomodoroRunning) {
+        clearInterval(pomodoroInterval);
+        pomodoroRunning = false;
+      } else {
+        pomodoroRunning = true;
+        pomodoroInterval = setInterval(() => {
+          if (pomodoroSeconds > 0) {
+            pomodoroSeconds--;
+            updatePomodoroUI();
+          } else {
+            clearInterval(pomodoroInterval);
+            pomodoroRunning = false;
+            showToast(pomodoroMode === 'focus'
+              ? 'Süre doldu! 5 dk mola zamanı ☕'
+              : 'Mola bitti! Derse dönme zamanı 🎯');
+            pomodoroMode = pomodoroMode === 'focus' ? 'break' : 'focus';
+            pomodoroSeconds = pomodoroMode === 'focus' ? 25 * 60 : 5 * 60;
+            updatePomodoroUI();
+          }
+        }, 1000);
+      }
+      updatePomodoroUI();
+    });
+
+    pomodoroModeBtn.addEventListener('click', () => {
+      clearInterval(pomodoroInterval);
+      pomodoroRunning = false;
+      pomodoroMode = pomodoroMode === 'focus' ? 'break' : 'focus';
+      pomodoroSeconds = pomodoroMode === 'focus' ? 25 * 60 : 5 * 60;
+      updatePomodoroUI();
+    });
+
+    pomodoroResetBtn.addEventListener('click', () => {
+      clearInterval(pomodoroInterval);
+      pomodoroRunning = false;
+      pomodoroSeconds = pomodoroMode === 'focus' ? 25 * 60 : 5 * 60;
+      updatePomodoroUI();
+    });
+
+    // Uygulama Başlat
+    updatePomodoroUI();
+    showWelcomeMessage();
   </script>
 </body>
 </html>
-
